@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glance hand camera</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { display: grid; min-height: 95vh; place-items: center; margin: 0; padding: 0 20px; }
+  main { max-width: 420px; }
+  button { font: inherit; padding: 8px 14px; }
+</style>
+<main>
+  <h1>Allow the hand camera</h1>
+  <p>Glance uses your camera to see your hand. The video stays on this device.</p>
+  <button type="button" id="allow">Allow camera</button>
+  <p id="status" role="status"></p>
+</main>
+<script src="hand-camera.js" defer></script>
+</html>

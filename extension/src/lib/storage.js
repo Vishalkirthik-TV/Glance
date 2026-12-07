@@ -1,0 +1,62 @@
+// Settings live in chrome.storage.local (this browser profile only; never synced).
+import { useEffect, useState, useCallback } from "react";
+
+// Optional gitignored src/lib/keys.local.js supplies default keys for local builds (never committed).
+const LOCAL = Object.values(import.meta.glob("./keys.local.js", { eager: true }))[0]?.default ?? {};
+
+export const DEFAULTS = {
+  hKey: LOCAL.hKey || "",
+  elevenLabsKey: LOCAL.elevenLabsKey || "",
+  speechInput: "elevenlabs",
+  wakePhrase: false,
+  agentModel: "holo3-1-35b-a3b",
+  suggestModel: "holo3-1-35b-a3b",
+  ttsModel: "eleven_multilingual_v2",
+  sttModel: "scribe_v2",
+  voice: "JBFqnCBsd6RMkjVDRZzb",
+  sttLang: "en",
+  confirmVoice: true,
+  muted: false,
+  grid: 2,
+  profile: "",
+  onboarded: false,
+  maxSteps: 40,
+};
+
+const area = () => globalThis.chrome?.storage?.local;
+
+// Old defaults that were saved by pressing Save; move them to the current default.
+const migrate = (s) => {
+  const o = s.voice === "gb_jane_neutral" || s.voice === "gb_oliver_neutral" ? { ...s, voice: DEFAULTS.voice } : s;
+  // An empty saved key must not hide the built-in one.
+  return { ...o, hKey: o.hKey || DEFAULTS.hKey, elevenLabsKey: o.elevenLabsKey || DEFAULTS.elevenLabsKey };
+};
+
+export async function loadSettings() {
+  const a = area();
+  if (!a) return migrate({ ...DEFAULTS, ...JSON.parse(localStorage.getItem("glance") || "{}") });
+  return migrate({ ...DEFAULTS, ...(await a.get(Object.keys(DEFAULTS))) });
+}
+
+export async function saveSettings(patch) {
+  const a = area();
+  if (!a) { localStorage.setItem("glance", JSON.stringify({ ...(await loadSettings()), ...patch })); return; }
+  await a.set(patch);
+}
+
+/** [settings, update(patch)] kept in sync with storage (other panels too). */
+export function useSettings() {
+  const [s, setS] = useState(null);
+  useEffect(() => {
+    let live = true;
+    loadSettings().then((v) => live && setS(v));
+    const on = (changes, name) => {
+      if (name !== "local") return;
+      setS((p) => p && Object.fromEntries(Object.entries(p).map(([k, v]) => [k, k in changes ? changes[k].newValue ?? DEFAULTS[k] : v])));
+    };
+    globalThis.chrome?.storage?.onChanged?.addListener(on);
+    return () => { live = false; globalThis.chrome?.storage?.onChanged?.removeListener(on); };
+  }, []);
+  const update = useCallback((patch) => { setS((p) => ({ ...p, ...patch })); return saveSettings(patch); }, []);
+  return [s, update];
+}

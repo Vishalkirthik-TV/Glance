@@ -1,0 +1,40 @@
+/* Glance design tokens. Change the look here; the components only use these names. */
+:host {
+  /* Type. Hyperlegible Sans: Inter with Atkinson-style letter shapes, so I and l never look alike.
+     Figures are tabular (overlay.css), which draws a plain 0: the slashed one flickered like a glitch in motion. */
+  --font-sans: "Hyperlegible Sans", system-ui, -apple-system, sans-serif;
+
+  /* Deep Teal and Electric Mint surfaces and selection states. */
+  --ink: #103B3A;
+  --text: #163F3D;
+  --text-2: #345D55;
+  --text-3: #496C63;
+  --surface: #FFFFFF;
+  --surface-2: #F2FAF7;
+  --line: rgba(16,59,58,.13);
+  --line-strong: rgba(16,59,58,.22);
+  --primary: #087F78;
+  --look: #27D6B4;
+  --armed: #B5F1DF;
+  --fill-1: #DDF9F0;
+  --fill-2: #C9F5E8;
+  --fill-3: #B5F1DF;
+  --fill-4: #92EBD4;
+  --fill-5: #61E3C6;
+  --fill-6: #27D6B4;
+  --ok: #167447;
+  --danger: #B82530;
+
+  /* Shape */
+  --grid-inset: 20px;
+  --grid-gap: 8px;
+  --tile-radius: 10px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --shadow-tile: 0 0 0 1px var(--line), 0 1px 2px rgba(0, 0, 0, .04), 0 12px 32px -16px rgba(0, 0, 0, .18);
+  --shadow-tile-on: 0 0 0 1px var(--line-strong), 0 1px 2px rgba(0, 0, 0, .04), 0 16px 36px -16px rgba(0, 0, 0, .25);
+  --shadow-surface: 0 0 0 1px var(--line), 0 2px 2px rgba(0, 0, 0, .04), 0 8px 16px -4px rgba(0, 0, 0, .08);
+
+  /* Motion */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
