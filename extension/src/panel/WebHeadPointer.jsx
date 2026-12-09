@@ -6,6 +6,7 @@ import { createHeadCalibration } from "../head-pointer/calibration.js";
 export function useWebHeadPointer(tab) {
   const [enabled, setEnabled] = useState(false);
   const [status, setStatus] = useState("starting");
+  const [cameraActive, setCameraActive] = useState(false);
   const [message, setMessage] = useState("");
   const [step, setStep] = useState(0);
   const [lastGesture, setLastGesture] = useState("");
@@ -64,6 +65,7 @@ export function useWebHeadPointer(tab) {
     const permissionPage = chrome.runtime.getURL("head-pointer.html");
     const onGrant = (event, sender) => {
       if (event?.type !== "glance-head-camera-granted" || sender.url !== permissionPage) return;
+      setCameraActive(false);
       setStatus("starting");
       setCameraAttempt((attempt) => attempt + 1);
     };
@@ -99,6 +101,7 @@ export function useWebHeadPointer(tab) {
         if (!current.calibration) beginCalibration(current);
         current.calibration(face, now);
       },
+      (active) => { if (!controller.signal.aborted) setCameraActive(active); },
     )).catch((error) => {
       if (controller.signal.aborted) return;
       current.pointer = null;
@@ -160,10 +163,11 @@ export function useWebHeadPointer(tab) {
   }, [enabled, tabId, tabUrl]);
 
   return {
-    enabled, status, message, step, lastGesture, eyes, clickResult, video, pageError, hasPage: tabId != null,
+    enabled, status, cameraActive, message, step, lastGesture, eyes, clickResult, video, pageError, hasPage: tabId != null,
     toggle() {
       send({ type: "pause" });
       if (enabled) session.current = null;
+      setCameraActive(false);
       setStatus("starting");
       setMessage("");
       setLastGesture("");

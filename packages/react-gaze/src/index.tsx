@@ -181,6 +181,7 @@ export function useGaze(opts: UseGazeOptions = {}) {
   const [selected, setSelected] = useState<{ quadrant: Quadrant; at: number } | null>(null);
   const [distance, setDistance] = useState<DistanceInfo>({ status: "no-face", cm: 0, ref: DEFAULT_DISTANCE_CM, ratio: 0 });
   const [status, setStatus] = useState<GazeStatus>("idle");
+  const [cameraActive, setCameraActive] = useState(false);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState<Error | null>(null);
   const [gaze, setGaze] = useState<GazePoint | null>(null);
@@ -272,8 +273,14 @@ export function useGaze(opts: UseGazeOptions = {}) {
       const s = await navigator.mediaDevices.getUserMedia({
         video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" }, audio: false,
       });
+      stream.current = s;
+      const [track] = s.getVideoTracks();
+      track?.addEventListener("ended", () => {
+        if (stream.current === s) setCameraActive(false);
+      }, { once: true });
+      setCameraActive(track?.readyState === "live");
       v.srcObject = s; await v.play();
-      video.current = v; stream.current = s;
+      video.current = v;
 
       setProgress("model");
       const baseUrl = modelBaseUrl ?? new URL(".", document.baseURI).toString();
@@ -304,6 +311,7 @@ export function useGaze(opts: UseGazeOptions = {}) {
     backend.current?.dispose(); backend.current = null;
     stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null;
     video.current = null;
+    setCameraActive(false);
   };
 
   /** Wait until the face has been continuously visible for `ms`. */
@@ -431,7 +439,7 @@ export function useGaze(opts: UseGazeOptions = {}) {
   }, []);
   useEffect(() => stop, [stop]);
 
-  return { status, progress, error, gaze, face, calibrated, quadrant, grid, setGrid, blinkProgress, blinkCount, selected, distance, start, calibrate, waitForFace, stop };
+  return { status, cameraActive, progress, error, gaze, face, calibrated, quadrant, grid, setGrid, blinkProgress, blinkCount, selected, distance, start, calibrate, waitForFace, stop };
 }
 
 // ---- calibration UI ---------------------------------------------------------------------------

@@ -2,6 +2,8 @@
 // CDP input events are trusted, so they work on sites that ignore synthetic DOM events
 // (React apps, WhatsApp's contenteditable, chess.com drag and drop).
 
+import { releaseGestureDrag } from "./gestureDrag.js";
+
 const KEYS = {
   Enter: [13, "\r"], Tab: [9], Escape: [27], Backspace: [8], Delete: [46], Space: [32, " "],
   ArrowUp: [38], ArrowDown: [40], ArrowLeft: [37], ArrowRight: [39],
@@ -24,6 +26,7 @@ export class Page {
 
   async attach() {
     if (this.attached) return;
+    await releaseGestureDrag(this.tabId);
     try {
       await chrome.debugger.attach({ tabId: this.tabId }, "1.3");
     } catch (e) {

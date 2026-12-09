@@ -31,4 +31,14 @@ if (!existsSync(gestureModel) || statSync(gestureModel).size < 1e6) {
   if (bytes.length < 1e6) throw new Error("Hand gesture model download was incomplete");
   writeFileSync(gestureModel, bytes);
 }
+const handLandmarker = path.join(out, "hand_landmarker.task");
+if (!existsSync(handLandmarker) || statSync(handLandmarker).size < 1e6) {
+  console.log("Downloading Gesture mode hand landmarks model…");
+  const url = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Hand landmarks model download failed: HTTP ${response.status}`);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (bytes.length < 1e6) throw new Error("Hand landmarks model download was incomplete");
+  writeFileSync(handLandmarker, bytes);
+}
 console.log("MediaPipe assets ready in public/mediapipe");

@@ -6,6 +6,7 @@ import { ensureOverlay } from "../lib/page.js";
 export function useHandPointer(tab) {
   const [enabled, setEnabled] = useState(false);
   const [status, setStatus] = useState("loading");
+  const [cameraActive, setCameraActive] = useState(false);
   const [cameraAttempt, setCameraAttempt] = useState(0);
   const [pageError, setPageError] = useState(false);
   const session = useRef(null);
@@ -20,6 +21,7 @@ export function useHandPointer(tab) {
     if (!enabled) return;
     const onMessage = (message, sender) => {
       if (message?.type === "hand-camera-granted" && sender.url === chrome.runtime.getURL("hand-camera.html")) {
+        setCameraActive(false);
         setStatus("loading");
         setCameraAttempt((attempt) => attempt + 1);
       }
@@ -34,6 +36,7 @@ export function useHandPointer(tab) {
     const { signal } = controller;
     import("../lib/handCamera.js").then(({ runHandCamera }) => runHandCamera({
       signal,
+      onCameraChange: (active) => { if (!signal.aborted) setCameraActive(active); },
       onReady: () => setStatus("ready"),
       onResult: (result, now) => session.current?.(result, now),
     })).catch((error) => {
@@ -94,7 +97,7 @@ export function useHandPointer(tab) {
   }, [enabled, status, tabId, tabUrl, calibrationAttempt]);
 
   return {
-    enabled, status, pageError, calibration, hasPage: tabId != null,
+    enabled, status, cameraActive, pageError, calibration, hasPage: tabId != null,
     captureCorner() { capture.current?.(); },
     recalibrate() {
       mapping.current = null;
@@ -106,6 +109,7 @@ export function useHandPointer(tab) {
       mapping.current = null;
       session.current = null;
       capture.current = null;
+      setCameraActive(false);
       setStatus("loading");
       setPageError(false);
       setEnabled(!enabled);
@@ -117,15 +121,6 @@ export function useHandPointer(tab) {
       });
     },
   };
-}
-
-export function HandPointerIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M8 12V5a1.6 1.6 0 0 1 3.2 0v5l4 .8a2.7 2.7 0 0 1 2.2 3.1l-.7 4a3 3 0 0 1-3 2.5h-2.2a4 4 0 0 1-3.1-1.5L4.2 14a1.6 1.6 0 0 1 2.4-2.1L8 13" />
-      <path d="M17 3.5l4.6 3.2-2.5.5-1.1 2.2z" />
-    </svg>
-  );
 }
 
 export function HandPointerStatus({ pointer }) {

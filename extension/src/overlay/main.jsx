@@ -9,6 +9,7 @@ import { Overlay } from "./components/Overlay.jsx";
 import { store } from "./store.js";
 import { connectHandPointer } from "./handPointer.js";
 import { connectWebHeadPointer } from "./webHeadPointer.js";
+import { connectGestureMode } from "./gestureMode.js";
 import { connectPanel } from "./bridge.js";
 
 function mount() {
@@ -26,6 +27,7 @@ function mount() {
   createRoot(app).render(<Overlay />);
   connectHandPointer(host, shadow);
   connectWebHeadPointer(host, shadow);
+  connectGestureMode(host, shadow, () => store.get().grid.visible || store.get().calibration.active);
   connectPanel({ store, host });
 }
 

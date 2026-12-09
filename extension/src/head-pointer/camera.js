@@ -1,7 +1,7 @@
 import { FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
 import { readFace } from "./tracking.js";
 
-export async function runHeadCamera(video, signal, onFrame) {
+export async function runHeadCamera(video, signal, onFrame, onCameraChange) {
   signal.throwIfAborted();
   const stream = await navigator.mediaDevices.getUserMedia({
     video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
@@ -18,6 +18,7 @@ export async function runHeadCamera(video, signal, onFrame) {
   signal.addEventListener("abort", release, { once: true });
   try {
     signal.throwIfAborted();
+    onCameraChange?.(true);
     const assets = await FilesetResolver.forVisionTasks(chrome.runtime.getURL("mediapipe/wasm"));
     signal.throwIfAborted();
     model = await FaceLandmarker.createFromOptions(assets, {
@@ -51,6 +52,7 @@ export async function runHeadCamera(video, signal, onFrame) {
   } finally {
     signal.removeEventListener("abort", release);
     release();
+    onCameraChange?.(false);
     model?.close();
   }
 }

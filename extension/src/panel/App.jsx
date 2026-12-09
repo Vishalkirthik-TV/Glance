@@ -13,9 +13,11 @@ import { flowFor } from "../lib/flows.js";
 import { makeResultActions, sameResultPage } from "../lib/resultActions.js";
 import { Onboarding, DEMO_SITES } from "./Onboarding.jsx";
 import { Settings } from "./Settings.jsx";
-import { useHandPointer, HandPointerIcon, HandPointerStatus } from "./HandPointer.jsx";
+import { useHandPointer, HandPointerStatus } from "./HandPointer.jsx";
 import { useWebHeadPointer, WebHeadPointerStatus } from "./WebHeadPointer.jsx";
 import { useNewBuild, updateNow } from "../lib/live.js";
+import { CameraStatus } from "./CameraStatus.jsx";
+import { GestureModeIcon, GestureModeStatus, useGestureMode } from "./GestureMode.jsx";
 
 export default function App() {
   const [s, update] = useSettings();
@@ -37,8 +39,10 @@ function Main({ s, update }) {
 
   const handPointer = useHandPointer(pageOk ? tab : null);
   const headPointer = useWebHeadPointer(pageOk ? tab : null);
+  const gestureMode = useGestureMode(pageOk ? tab : null);
 
   // ---- gaze ------------------------------------------------------------------------------------
+  const [showEyes, setShowEyes] = useState(false);
   const [mode, setModeState] = useState("off"); // off | test | control
   const modeRef = useRef(mode);
   const setMode = (m) => { modeRef.current = m; setModeState(m); };
@@ -579,14 +583,6 @@ function Main({ s, update }) {
     if (!s.onboarded) { holdTour.current = false; setTour(true); } else if (!holdTour.current) setTour(false);
   }, [s.onboarded]);
 
-  // ---- render ----------------------------------------------------------------------------------
-  const gazeChip = gaze.status === "loading" ? ["live", `Loading ${gaze.progress}`]
-    : gaze.status === "error" ? ["bad", "Camera error"]
-    : gaze.status === "idle" ? ["", "Camera off"]
-    : calibrating ? ["live", "Calibrating"]
-    : gaze.calibrated ? [calResult?.quality === "poor" ? "warn" : "ok", `Calibrated${calResult ? ` · ${calResult.quality}` : ""}`]
-    : ["warn", "Not calibrated"];
-
   return (
     <>
       <Field />
@@ -599,52 +595,62 @@ function Main({ s, update }) {
         )}
         <header className="bar glass">
           <span className="brand"><img src="icons/glance.svg" alt="" />Glance</span>
-          {!tour && <span className={`chip ${gazeChip[0]}`}><span className="led" />{gazeChip[1]}</span>}
-          <span className="sp" />
-          <button className={`icon-btn ${s.muted ? "" : "on"}`} onClick={() => { if (!s.muted) stopSpeaking(); update({ muted: !s.muted }); }} aria-pressed={!s.muted} aria-label={s.muted ? "Unmute voice" : "Mute voice"} title={s.muted ? "Voice off" : "Voice on"}>
-            <Icon name={s.muted ? "muted" : "speaker"} />
-          </button>
-          <button type="button" className={"icon-btn" + (handPointer.enabled ? " on" : "")}
-            aria-pressed={handPointer.enabled} aria-label="Hand pointer mode" title="Hand pointer mode" onClick={handPointer.toggle}>
-            <HandPointerIcon />
-          </button>
-          <button type="button" className={"icon-btn" + (headPointer.enabled ? " on" : "")} aria-label="Head pointer mode" title="Head pointer mode"
-            aria-pressed={headPointer.enabled} onClick={headPointer.toggle}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M14.5 20H8v-3H6l1-3H5.5a1 1 0 0 1-.9-1.4L6 10a6 6 0 1 1 10 4.5L15 16" />
-              <path d="M17 15.5l4.5 2.8-2.4.6-1.1 2.2z" />
-            </svg>
-          </button>
-          <button className="icon-btn" onClick={() => setShowSettings(true)} aria-label="Settings"><Icon name="gear" /></button>
+          <CameraStatus gaze={gaze} gazePermissionError={camError} hand={handPointer} head={headPointer} gesture={gestureMode} />
+          <div className="toolbar-controls" role="group" aria-label="Glance controls">
+            <button className={`icon-btn ${s.muted ? "" : "on"}`} onClick={() => { if (!s.muted) stopSpeaking(); update({ muted: !s.muted }); }} aria-pressed={!s.muted} aria-label={s.muted ? "Unmute voice" : "Mute voice"} title={s.muted ? "Voice off" : "Voice on"}>
+              <Icon name={s.muted ? "muted" : "speaker"} />
+            </button>
+            <button type="button" className={"icon-btn" + (showEyes ? " on" : "")}
+              aria-expanded={showEyes} aria-controls="eye-tracking" aria-label="Eye tracking"
+              title={showEyes ? "Hide eye tracking" : "Show eye tracking"} onClick={() => setShowEyes((visible) => !visible)}>
+              <Icon name="eye" />
+            </button>
+            <button type="button" className={"icon-btn" + (headPointer.enabled ? " on" : "")} aria-label="Head pointer mode" title="Head pointer mode"
+              aria-pressed={headPointer.enabled} onClick={headPointer.toggle}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M14.5 20H8v-3H6l1-3H5.5a1 1 0 0 1-.9-1.4L6 10a6 6 0 1 1 10 4.5L15 16" />
+                <path d="M17 15.5l4.5 2.8-2.4.6-1.1 2.2z" />
+              </svg>
+            </button>
+            <button type="button" className={"icon-btn" + (gestureMode.enabled ? " on" : "")}
+              aria-pressed={gestureMode.enabled} aria-label="Gesture mode" title="Gesture mode" onClick={gestureMode.toggle}>
+              <GestureModeIcon />
+            </button>
+            <button className="icon-btn" onClick={() => setShowSettings(true)} aria-label="Settings"><Icon name="gear" /></button>
+          </div>
         </header>
+
+        <section id="eye-tracking" className="glass card" aria-label="Eye tracking" hidden={!showEyes}>
+          <div className="actions-head">
+            <h3>Eyes</h3>
+            <Segmented label="Gaze mode" value={mode} onChange={(m) => { setArmed(null); setMode(m); }} options={[
+              { value: "off", label: "Off" }, { value: "test", label: "Test" }, { value: "control", label: <><Icon name="eye" /> Use</> },
+            ]} />
+          </div>
+          <div className="row">
+            {(gaze.status === "idle" || gaze.status === "error") && <button className="btn small primary" onClick={startCamera}>Turn on camera</button>}
+            <button className="btn small" onClick={calibrate} disabled={calibrating || !pageOk}>{gaze.calibrated ? "Recalibrate" : "Calibrate"}</button>
+            {calibrating ? <span className="muted" role="status">Calibrating…</span>
+              : gaze.status === "loading" ? <span className="muted" role="status">Loading {gaze.progress}…</span>
+              : calResult ? <span className="muted">{calResult.hits}/{calResult.total} checks · {calResult.quality}</span>
+              : gaze.cameraActive && <span className="muted">{gaze.calibrated ? "Calibrated" : "Not calibrated"}</span>}
+          </div>
+          {(gaze.status === "ready" || gaze.status === "tracking") && !gaze.calibrated && <div style={{ marginTop: 8 }}><DistanceMeter distance={gaze.distance} /></div>}
+          {mode !== "off" && !gaze.calibrated && <p className="muted" style={{ marginTop: 8 }}>Calibrate first to see the grid on the page.</p>}
+          {mode === "control" && gaze.calibrated && <p className="muted" style={{ marginTop: 8 }}>Look at a tile on the page, <b>long-blink</b> to pick it, <b>long-blink again</b> to start. <b>Blink twice quickly</b> to show or hide this menu, or <b>blink 3 times quickly</b> and say your task.</p>}
+          {calError && <p className="err">{calError}</p>}
+          {gaze.error && <p className="err">{String(gaze.error.message || gaze.error)}</p>}
+          {camError && <p className="err">{camError}</p>}
+        </section>
 
         <HandPointerStatus pointer={handPointer} />
         <WebHeadPointerStatus pointer={headPointer} />
+        <GestureModeStatus mode={gestureMode} gazeOverlayOpen={gridVisible || calibrating} />
 
         {tour ? (
           <Onboarding s={s} update={update} gaze={gaze} ctl={ctl} onClose={() => { holdTour.current = false; setTour(false); }} />
         ) : (
           <>
-            <section className="glass card" aria-label="Eye tracking">
-              <div className="actions-head">
-                <h3>Eyes</h3>
-                <Segmented label="Gaze mode" value={mode} onChange={(m) => { setArmed(null); setMode(m); }} options={[
-                  { value: "off", label: "Off" }, { value: "test", label: "Test" }, { value: "control", label: <><Icon name="eye" /> Use</> },
-                ]} />
-              </div>
-              <div className="row">
-                {(gaze.status === "idle" || gaze.status === "error") && <button className="btn small primary" onClick={startCamera}>Turn on camera</button>}
-                <button className="btn small" onClick={calibrate} disabled={calibrating || !pageOk}>{gaze.calibrated ? "Recalibrate" : "Calibrate"}</button>
-                {calResult && <span className="muted">{calResult.hits}/{calResult.total} checks</span>}
-              </div>
-              {(gaze.status === "ready" || gaze.status === "tracking") && !gaze.calibrated && <div style={{ marginTop: 8 }}><DistanceMeter distance={gaze.distance} /></div>}
-              {mode !== "off" && !gaze.calibrated && <p className="muted" style={{ marginTop: 8 }}>Calibrate first to see the grid on the page.</p>}
-              {mode === "control" && gaze.calibrated && <p className="muted" style={{ marginTop: 8 }}>Look at a tile on the page, <b>long-blink</b> to pick it, <b>long-blink again</b> to start. <b>Blink twice quickly</b> to show or hide this menu, or <b>blink 3 times quickly</b> and say your task.</p>}
-              {calError && <p className="err">{calError}</p>}
-              {gaze.error && <p className="err">{String(gaze.error.message || gaze.error)}</p>}
-              {camError && <p className="err">{camError}</p>}
-            </section>
-
             <section className="glass card" aria-label="Actions">
               <div className="actions-head">
                 <div>
@@ -686,7 +692,7 @@ function Main({ s, update }) {
         )}
         {toast && <div className="glass card" role="status" style={{ padding: "10px 14px" }}>{toast}</div>}
       </div>
-      {showSettings && <Settings s={s} update={update} onClose={() => setShowSettings(false)} onReplay={() => { setShowSettings(false); update({ onboarded: false }); }} />}
+      {showSettings && <Settings s={s} update={update} handPointer={handPointer} onClose={() => setShowSettings(false)} onReplay={() => { setShowSettings(false); update({ onboarded: false }); }} />}
     </>
   );
 }

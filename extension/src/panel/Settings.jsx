@@ -2,7 +2,7 @@ import { useState } from "react";
 import { MODELS } from "../lib/hcompany.js";
 import { Icon, Switch } from "./ui.jsx";
 
-export function Settings({ s, update, onClose, onReplay }) {
+export function Settings({ s, update, handPointer, onClose, onReplay }) {
   const [d, setD] = useState(s);
   const set = (k) => (e) => setD({ ...d, [k]: e.target.type === "number" ? Number(e.target.value) : e.target.value });
   const FIELDS = ["hKey", "elevenLabsKey", "speechInput", "wakePhrase", "agentModel", "suggestModel", "maxSteps", "voice", "sttLang", "confirmVoice", "muted", "profile"];
@@ -18,6 +18,8 @@ export function Settings({ s, update, onClose, onReplay }) {
           <h2 style={{ margin: 0 }}>Settings</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
         </div>
+
+        <Switch title="Hand Pointer" hint="Use index-finger pointing and dwell clicks." checked={handPointer.enabled} onChange={handPointer.toggle} />
 
         <label className="field-label" htmlFor="s-h">H Company API key</label>
         <input id="s-h" className="input" type="password" autoComplete="off" value={d.hKey} onChange={set("hKey")} placeholder="platform.hcompany.ai → API keys" />

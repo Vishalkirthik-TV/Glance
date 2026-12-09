@@ -1,6 +1,6 @@
 import { FilesetResolver, GestureRecognizer } from "@mediapipe/tasks-vision";
 
-export async function runHandCamera({ signal, onReady, onResult }) {
+export async function runHandCamera({ signal, onReady, onResult, onCameraChange }) {
   signal.throwIfAborted();
   const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" }, audio: false });
   let recognizer;
@@ -19,6 +19,7 @@ export async function runHandCamera({ signal, onReady, onResult }) {
 
   try {
     signal.throwIfAborted();
+    onCameraChange?.(true);
     const vision = await FilesetResolver.forVisionTasks(chrome.runtime.getURL("mediapipe/wasm"));
     signal.throwIfAborted();
     recognizer = await GestureRecognizer.createFromOptions(vision, {
@@ -54,6 +55,7 @@ export async function runHandCamera({ signal, onReady, onResult }) {
   } finally {
     signal.removeEventListener("abort", releaseCamera);
     releaseCamera();
+    onCameraChange?.(false);
     recognizer?.close();
   }
 }

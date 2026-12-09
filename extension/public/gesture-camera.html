@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glance Gesture mode camera</title>
+<style>
+  :root { color-scheme: light; font: 16px system-ui, sans-serif; background: #F2FAF7; color: #103B3A; }
+  body { display: grid; min-height: 95vh; margin: 0; padding: 0 24px; place-items: center; }
+  main { max-width: 420px; }
+  button { border: 0; border-radius: 999px; padding: 10px 18px; background: #087F78; color: white; font: inherit; }
+</style>
+<main>
+  <h1>Allow the Gesture mode camera</h1>
+  <p>Glance tracks your hand on this device.</p>
+  <button type="button" id="allow">Allow camera</button>
+  <p id="status" role="status"></p>
+</main>
+<script src="gesture-camera.js" defer></script>
+</html>
